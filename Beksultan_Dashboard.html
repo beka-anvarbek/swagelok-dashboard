@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Swagelok — Pipe Fittings Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--bg2:#171b26;--bg3:#1e2235;--bg4:#252c42;
+  --border:#2a3150;--border2:#3a4570;
+  --text:#c8d0e8;--text2:#8090b8;--text3:#4a5880;
+  --blue:#4a9eff;--blue2:#1a5ccc;--blue3:#0e3d99;
+  --teal:#00c9a0;--teal2:#007a63;
+  --amber:#f5a623;--amber2:#c47800;
+  --red:#ff5c5c;--red2:#c02020;
+  --green:#4ecb71;--green2:#1e7a3a;
+  --purple:#9b6dff;--purple2:#5c3db0;
+  --orange:#ff7a3d;
+  --font:'Segoe UI',system-ui,sans-serif;
+  --mono:'Consolas','Courier New',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px;line-height:1.5;min-height:100vh}
+.layout{display:grid;grid-template-columns:200px 1fr;min-height:100vh}
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:20px 0;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sidebar-logo{padding:0 16px 20px;border-bottom:1px solid var(--border);margin-bottom:12px}
+.sidebar-logo h1{font-size:14px;font-weight:600;color:var(--text);letter-spacing:.06em}
+.sidebar-logo p{font-size:10px;color:var(--text3);margin-top:2px;letter-spacing:.04em}
+.nav-item{display:flex;align-items:center;gap:8px;padding:9px 16px;cursor:pointer;color:var(--text2);font-size:12px;border-left:3px solid transparent;transition:all .15s}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--bg3);color:var(--blue);border-left-color:var(--blue);font-weight:500}
+.nav-icon{width:14px;height:14px;opacity:.6;flex-shrink:0}
+.nav-item.active .nav-icon{opacity:1}
+.main{padding:24px;overflow:auto}
+.section{display:none}.section.on{display:block}
+.page-hdr{margin-bottom:20px}
+.page-hdr h2{font-size:16px;font-weight:600;color:var(--text);margin-bottom:4px}
+.page-hdr p{font-size:12px;color:var(--text3)}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:14px 16px;position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kpi.blue::after{background:var(--blue)}.kpi.teal::after{background:var(--teal)}
+.kpi.amber::after{background:var(--amber)}.kpi.green::after{background:var(--green)}
+.kpi.purple::after{background:var(--purple)}.kpi.orange::after{background:var(--orange)}
+.kpi-lbl{font-size:10px;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;margin-bottom:5px}
+.kpi-val{font-size:24px;font-weight:600;color:var(--text);line-height:1}
+.kpi-sub{font-size:10px;color:var(--text2);margin-top:3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:14px}
+.card-hdr{font-size:11px;font-weight:500;color:var(--text2);letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.chart-wrap{position:relative;width:100%}
+.sr{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.sr-lbl{font-size:11px;color:var(--text2);width:150px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr-track{flex:1;height:12px;background:var(--bg3);border-radius:2px;overflow:hidden;border:1px solid var(--border)}
+.sr-fill{height:100%;border-radius:2px;transition:width .5s ease}
+.sr-num{font-size:11px;color:var(--text);width:26px;text-align:right;font-weight:500}
+.chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{padding:4px 10px;font-size:10px;border-radius:12px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .15s;letter-spacing:.03em}
+.chip:hover{border-color:var(--border2);color:var(--text)}
+.chip.on{background:var(--blue2);border-color:var(--blue);color:#fff}
+.tbl{width:100%;border-collapse:collapse;font-size:11px}
+.tbl th{background:var(--bg3);color:var(--text3);font-weight:500;font-size:10px;padding:7px 8px;text-align:left;border-bottom:1px solid var(--border);letter-spacing:.04em;cursor:pointer;white-space:nowrap}
+.tbl th:hover{color:var(--text2)}
+.tbl td{padding:7px 8px;border-bottom:1px solid var(--border);color:var(--text)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:rgba(255,255,255,.03)}
+.badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:500;letter-spacing:.03em}
+.badge-blue{background:rgba(74,158,255,.15);color:var(--blue)}
+.badge-teal{background:rgba(0,201,160,.15);color:var(--teal)}
+.badge-amber{background:rgba(245,166,35,.15);color:var(--amber)}
+.badge-red{background:rgba(255,92,92,.15);color:var(--red)}
+.badge-green{background:rgba(78,203,113,.15);color:var(--green)}
+.badge-gray{background:rgba(255,255,255,.08);color:var(--text2)}
+.search-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.search-row input,.search-row select{padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:var(--bg3);color:var(--text);font-family:var(--font)}
+.search-row input{flex:1;min-width:180px}
+.search-row input::placeholder{color:var(--text3)}
+.search-row input:focus,.search-row select:focus{outline:none;border-color:var(--blue)}
+.hm-tbl{border-collapse:collapse;font-size:11px;white-space:nowrap}
+.hm-tbl th{background:var(--bg3);color:var(--text3);padding:5px 6px;font-weight:500;font-size:10px;text-align:center;border:1px solid var(--border)}
+.hm-tbl td{padding:2px}
+.hm-cat{background:var(--bg2);color:var(--text);padding:5px 8px;font-size:11px;font-weight:500;border:1px solid var(--border);white-space:nowrap}
+.hm-cell{width:40px;height:28px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;border:1px solid rgba(255,255,255,.05)}
+.gap-card{border-left:3px solid var(--blue);padding:12px 14px;background:var(--bg3);border-radius:0 8px 8px 0;margin-bottom:10px}
+.gap-card.hi{border-color:var(--green)}.gap-card.med{border-color:var(--amber)}.gap-card.lo{border-color:var(--red)}
+.count-lbl{font-size:11px;color:var(--text3);margin-bottom:8px}
+.scroll-x{overflow-x:auto}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text2)}
+.leg-dot{width:10px;height:10px;border-radius:2px}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <h1>SWAGELOK</h1>
+    <p>PIPE FITTINGS · MS-01-147</p>
+  </div>
+  <div class="nav-item active" onclick="show('overview')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+    Обзор
+  </div>
+  <div class="nav-item" onclick="show('cats')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="12" width="2" height="3"/><rect x="4" y="9" width="2" height="6"/><rect x="7" y="6" width="2" height="9"/><rect x="10" y="3" width="2" height="12"/><rect x="13" y="1" width="2" height="14"/></svg>
+    Категории
+  </div>
+  <div class="nav-item" onclick="show('mats')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><circle cx="4" cy="8" r="3"/><circle cx="12" cy="4" r="2.5"/><circle cx="12" cy="12" r="2"/></svg>
+    Материалы
+  </div>
+  <div class="nav-item" onclick="show('threads')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M2 4h12M2 8h10M2 12h8"/><rect x="2" y="3" width="12" height="2" rx="1"/><rect x="2" y="7" width="10" height="2" rx="1"/><rect x="2" y="11" width="8" height="2" rx="1"/></svg>
+    Резьба
+  </div>
+  <div class="nav-item" onclick="show('sizes')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M2 12h1V4h1v8h1V6h1v6h1V8h1v4h1V5h1v7h1V3h1v9h1V7h1v5"/></svg>
+    Размеры
+  </div>
+  <div class="nav-item" onclick="show('heatmap')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1" y="1" width="4" height="4" rx="1"/><rect x="6" y="1" width="4" height="4" rx="1" fill="currentColor" opacity=".5"/><rect x="11" y="1" width="4" height="4" rx="1" fill="currentColor"/><rect x="1" y="6" width="4" height="4" rx="1" fill="currentColor" opacity=".3"/><rect x="6" y="6" width="4" height="4" rx="1"/><rect x="11" y="6" width="4" height="4" rx="1" fill="currentColor" opacity=".7"/><rect x="1" y="11" width="4" height="4" rx="1" fill="currentColor" opacity=".7"/><rect x="6" y="11" width="4" height="4" rx="1" fill="currentColor" opacity=".4"/><rect x="11" y="11" width="4" height="4" rx="1" opacity=".1"/></svg>
+    Тепловая карта
+  </div>
+  <div class="nav-item" onclick="show('gaps')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm0 1.5a5.5 5.5 0 110 11 5.5 5.5 0 010-11zM7.25 5v4.5h1.5V5h-1.5zm0 5.5V12h1.5v-1.5h-1.5z"/></svg>
+    Белые пятна
+  </div>
+  <div class="nav-item" onclick="show('catalog')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h12v2H2zm0 4h12v2H2zm0 4h12v2H2zm0 4h8v2H2z"/></svg>
+    Каталог SKU
+  </div>
+</aside>
+
+<main class="main">
+
+<!-- ОБЗОР -->
+<div id="overview" class="section on">
+  <div class="page-hdr"><h2>Обзор каталога</h2><p>Swagelok Pipe Fittings · MS-01-147 · Rev.T</p></div>
+  <div class="kpi-row">
+    <div class="kpi blue"><div class="kpi-lbl">всего SKU</div><div class="kpi-val">266</div><div class="kpi-sub">12 категорий</div></div>
+    <div class="kpi teal"><div class="kpi-lbl">подкатегорий</div><div class="kpi-val">38</div><div class="kpi-sub">10 листов анализа</div></div>
+    <div class="kpi amber"><div class="kpi-lbl">материалов</div><div class="kpi-val">7</div><div class="kpi-sub">SS·S·B·6Mo·625·825·2507</div></div>
+    <div class="kpi green"><div class="kpi-lbl">типов резьбы</div><div class="kpi-val">10</div><div class="kpi-sub">NPT·ISO·SAE·JIC</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-hdr">Топ-8 категорий</div>
+      <div id="ov-bars"></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">Типы резьбы</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="c-thread-donut"></canvas></div>
+    </div>
+  </div>
+  <div class="grid3">
+    <div class="card">
+      <div class="card-hdr">Охват материалов</div>
+      <div class="chart-wrap" style="height:180px"><canvas id="c-mat-cov"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">Белые пятна — приоритет</div>
+      <div class="chart-wrap" style="height:180px"><canvas id="c-gap-pie"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">Размеры — топ-7</div>
+      <div class="chart-wrap" style="height:180px"><canvas id="c-size-top"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- КАТЕГОРИИ -->
+<div id="cats" class="section">
+  <div class="page-hdr"><h2>Рейтинг категорий</h2><p>12 категорий · 266 SKU · сортировка по убыванию</p></div>
+  <div class="kpi-row">
+    <div class="kpi blue"><div class="kpi-lbl">крупнейшая</div><div class="kpi-val" style="font-size:16px">Nipples</div><div class="kpi-sub">53 SKU · 19.9%</div></div>
+    <div class="kpi teal"><div class="kpi-lbl">2-я</div><div class="kpi-val" style="font-size:16px">Adapters</div><div class="kpi-sub">48 SKU · 18.0%</div></div>
+    <div class="kpi amber"><div class="kpi-lbl">топ-3 доля</div><div class="kpi-val">47%</div><div class="kpi-sub">128 из 266 SKU</div></div>
+    <div class="kpi orange"><div class="kpi-lbl">наименьшая</div><div class="kpi-val" style="font-size:16px">Gauge Adp.</div><div class="kpi-sub">3 SKU · 1.1%</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-hdr">Горизонтальный рейтинг</div>
+      <div class="chart-wrap" style="height:480px"><canvas id="c-cat-hbar"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">Круговая диаграмма</div>
+      <div class="chart-wrap" style="height:240px"><canvas id="c-cat-pie"></canvas></div>
+      <div id="cat-legend" class="legend"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hdr">Подкатегории <span id="subcat-cat-name" style="color:var(--blue);font-size:10px"></span></div>
+    <div class="chip-row" id="cat-chips"></div>
+    <div id="subcat-tbl"></div>
+  </div>
+</div>
+
+<!-- МАТЕРИАЛЫ -->
+<div id="mats" class="section">
+  <div class="page-hdr"><h2>Анализ материалов</h2><p>Материал закодирован в префиксе артикула · SS- · S- · B- · 6Mo- · 625- · 825- · 2507-</p></div>
+  <div class="kpi-row">
+    <div class="kpi blue"><div class="kpi-lbl">SS (316)</div><div class="kpi-val">266</div><div class="kpi-sub">100% — все SKU</div></div>
+    <div class="kpi teal"><div class="kpi-lbl">C-сталь / Латунь</div><div class="kpi-val">265</div><div class="kpi-sub">99.6% — кроме Gauge Adp.</div></div>
+    <div class="kpi amber"><div class="kpi-lbl">4 спецсплава</div><div class="kpi-val">265</div><div class="kpi-sub">6Mo · 625 · 825 · 2507</div></div>
+    <div class="kpi green"><div class="kpi-lbl">полный охват 7/7</div><div class="kpi-val">11/12</div><div class="kpi-sub">категорий</div></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr">Матрица доступности — категория × материал</div>
+    <div id="mat-matrix"></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr">Характеристики материалов</div>
+    <table class="tbl">
+      <thead><tr><th style="width:90px">Код</th><th style="width:160px">Название</th><th style="width:70px">Охват</th><th>Область применения</th></tr></thead>
+      <tbody id="mat-info-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- РЕЗЬБА -->
+<div id="threads" class="section">
+  <div class="page-hdr"><h2>Анализ по типу резьбы</h2><p>10 типов резьбы · NPT доминирует · SAE/MS — только гидравлика</p></div>
+  <div class="card">
+    <div class="card-hdr">Выберите тип резьбы</div>
+    <div class="chip-row" id="thread-chips"></div>
+    <div id="thread-detail"></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr">Все типы — сравнение</div>
+    <div class="chart-wrap" style="height:300px"><canvas id="c-thread-bar"></canvas></div>
+  </div>
+</div>
+
+<!-- РАЗМЕРЫ -->
+<div id="sizes" class="section">
+  <div class="page-hdr"><h2>Распределение по размерам резьбы</h2><p>1/16″ – 1 7/8-12 · Синий = дюймовые · Зелёный = метрические SAE</p></div>
+  <div class="card">
+    <div class="chart-wrap" style="height:340px"><canvas id="c-size-bar"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr">Детали по размерам</div>
+    <table class="tbl">
+      <thead><tr><th onclick="sortSizes('size')" style="width:100px">Размер</th><th onclick="sortSizes('sku')" style="width:55px">SKU</th><th onclick="sortSizes('cats')" style="width:60px">Кат-й</th><th>Категории</th></tr></thead>
+      <tbody id="size-tbl-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ТЕПЛОВАЯ КАРТА -->
+<div id="heatmap" class="section">
+  <div class="page-hdr"><h2>Тепловая карта ассортимента</h2><p>Строки = категории · Столбцы = размеры · Ячейки = кол-во SKU</p></div>
+  <div class="kpi-row" style="grid-template-columns:repeat(3,1fr)">
+    <div class="kpi blue"><div class="kpi-lbl">макс. насыщ. размер</div><div class="kpi-val" style="font-size:18px">1/4″ · 1/2″</div><div class="kpi-sub">по 10 категорий</div></div>
+    <div class="kpi teal"><div class="kpi-lbl">SAE/MS — только</div><div class="kpi-val">3 кат.</div><div class="kpi-sub">Adapters · Red.Bush · Plugs</div></div>
+    <div class="kpi amber"><div class="kpi-lbl">пустых комбинаций</div><div class="kpi-val">~55%</div><div class="kpi-sub">из 180 возможных</div></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr">Полная тепловая карта</div>
+    <div class="scroll-x" id="hm-wrap"></div>
+    <div class="legend" style="margin-top:12px">
+      <div class="leg-item"><div class="leg-dot" style="background:#1a1e2e;border:1px solid #2a3150"></div>0 SKU</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#0e3d7a"></div>1–2</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#1a5ccc"></div>3–4</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#4a9eff"></div>5–6</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#a0d0ff"></div>7+</div>
+    </div>
+  </div>
+</div>
+
+<!-- БЕЛЫЕ ПЯТНА -->
+<div id="gaps" class="section">
+  <div class="page-hdr"><h2>«Белые пятна» ассортимента</h2><p>8 выявленных пробелов · с гипотезами и оценкой бизнес-потенциала</p></div>
+  <div class="kpi-row" style="grid-template-columns:repeat(3,1fr)">
+    <div class="kpi green"><div class="kpi-lbl">добавить</div><div class="kpi-val">2</div><div class="kpi-sub">Street Tees ISO · Long Nipples ISO</div></div>
+    <div class="kpi amber"><div class="kpi-lbl">изучить дополнительно</div><div class="kpi-val">4</div><div class="kpi-sub">Crosses·UBJ·HRC·SAE</div></div>
+    <div class="kpi red"><div class="kpi-lbl">осознанный пропуск</div><div class="kpi-val">2</div><div class="kpi-sub">safety / дублирование</div></div>
+  </div>
+  <div class="chip-row">
+    <span class="chip on" onclick="filterGaps('all',this)">Все (8)</span>
+    <span class="chip" onclick="filterGaps('hi',this)">Высокий потенциал</span>
+    <span class="chip" onclick="filterGaps('med',this)">Средний потенциал</span>
+    <span class="chip" onclick="filterGaps('lo',this)">Не делать</span>
+  </div>
+  <div id="gaps-list"></div>
+</div>
+
+<!-- КАТАЛОГ -->
+<div id="catalog" class="section">
+  <div class="page-hdr"><h2>Полный каталог SKU</h2><p>266 позиций · поиск и фильтрация</p></div>
+  <div class="search-row">
+    <input type="text" id="sku-search" placeholder="Поиск по категории, подкатегории, артикулу, размеру..." oninput="filterSku()">
+    <select id="sku-cat" onchange="filterSku()">
+      <option value="">Все категории</option>
+    </select>
+    <select id="sku-mat" onchange="filterSku()">
+      <option value="">Все материалы</option>
+      <option>SS</option><option>S</option><option>Brass</option>
+      <option>6Mo</option><option>625</option><option>825</option><option>2507</option>
+    </select>
+  </div>
+  <div class="count-lbl" id="sku-count">Показано: 266 из 266</div>
+  <div class="scroll-x">
+    <table class="tbl" id="sku-tbl" style="min-width:780px">
+      <thead><tr>
+        <th onclick="sortSku('cat')" style="width:140px">Категория ↕</th>
+        <th onclick="sortSku('sub')" style="width:200px">Подкатегория ↕</th>
+        <th onclick="sortSku('no')" style="width:120px">Артикул ↕</th>
+        <th onclick="sortSku('size')" style="width:75px">Размер ↕</th>
+        <th style="width:45px">SS</th><th style="width:35px">S</th><th style="width:35px">B</th>
+        <th style="width:40px">6Mo</th><th style="width:40px">625</th><th style="width:40px">825</th><th style="width:45px">2507</th>
+      </tr></thead>
+      <tbody id="sku-body"></tbody>
+    </table>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const CATS=[
+  {cat:'Nipples',sku:53,pct:19.9},{cat:'Adapters',sku:48,pct:18.0},
+  {cat:'Reducing Bushings',sku:27,pct:10.2},{cat:'Elbows',sku:27,pct:10.2},
+  {cat:'Couplings',sku:25,pct:9.4},{cat:'Tees',sku:24,pct:9.0},
+  {cat:'Pipe Plugs',sku:21,pct:7.9},{cat:'Reducing Adapters',sku:18,pct:6.8},
+  {cat:'Pipe Caps',sku:8,pct:3.0},{cat:'Crosses',sku:6,pct:2.3},
+  {cat:'Union Ball Joints',sku:6,pct:2.3},{cat:'Gauge Adapters',sku:3,pct:1.1},
+];
+const SUBCATS={
+  'Nipples':[['Close Nipple – Male NPT',6],['Hex Nipple – Male NPT',7],['Hex Nipple – HW NPT',2],
+    ['Hex Nipple – ISO Tapered RT',4],['Hex Nipple – NPT×ISO RT',6],['Hex Nipple – NPT×ISO RS',6],
+    ['Hex Reducing Nipple – NPT',12],['Hex Reducing Nipple – HW',1],['Hex Reducing Nipple – ISO RT',3],['Hex Long Nipple – NPT',6]],
+  'Adapters':[['Female ISO Tapered→Male NPT',3],['Male JIC→Male NPT',6],['Male SAE/MS→Female NPT',5],
+    ['Male SAE/MS→Male JIC',5],['Male SAE/MS→Male NPT',5],['Female to Male NPT',6],
+    ['Female to Male NPT HW',2],['Female to Male ISO RT',4],['Female NPT→ISO Parallel RS',6],['Female NPT→ISO Tapered RT',6]],
+  'Gauge Adapters':[['Female ISO Parallel→Male NPT',3]],
+  'Reducing Adapters':[['Female to Male NPT',13],['Female to Male NPT HW',1],['Female to Male ISO RT',4]],
+  'Reducing Bushings':[['Male to Female NPT',14],['Male to Female ISO RT',4],['Reducer – SAE/MS ST',9]],
+  'Couplings':[['Hex Coupling – Female NPT',6],['Hex Coupling – HW NPT',2],['Hex Coupling – ISO RT',4],
+    ['Hex Reducing Coupling – NPT',9],['Hex Red. Coupling – HW',1],['Hex Red. Coupling – ISO RT',3]],
+  'Elbows':[['Elbow – Female NPT',6],['Elbow – HW Female NPT',2],['Elbow – Female ISO RT',3],
+    ['Elbow – Male NPT',4],['Street Elbow – NPT',7],['Reducing Street Elbow – NPT',5]],
+  'Tees':[['Tee – Female NPT',6],['Tee – HW Female NPT',2],['Tee – Female ISO RT',3],
+    ['Tee – Male NPT',4],['Branch Tee – NPT',4],['Street Tee – NPT',5]],
+  'Crosses':[['Cross – Female NPT',6]],
+  'Union Ball Joints':[['Union Ball Joint – Female NPT',6]],
+  'Pipe Caps':[['Pipe Cap – Female NPT',6],['Pipe Cap – HW NPT',2]],
+  'Pipe Plugs':[['Pipe Plug – Male NPT',7],['Hollow Hex Plug – SAE/MS',5],['Hollow Hex Plug – NPT',4],['Hex Head Plug – SAE/MS',5]],
+};
+const MAT_MATRIX={
+  'Nipples':[1,1,1,1,1,1,1],'Adapters':[1,1,1,1,1,1,1],'Gauge Adapters':[1,0,1,1,1,1,1],
+  'Reducing Adapters':[1,1,1,1,1,1,1],'Reducing Bushings':[1,1,1,1,1,1,1],
+  'Couplings':[1,1,1,1,1,1,1],'Elbows':[1,1,1,1,1,1,1],'Tees':[1,1,1,1,1,1,1],
+  'Crosses':[1,1,1,1,1,1,1],'Union Ball Joints':[1,1,1,1,1,1,1],
+  'Pipe Caps':[1,1,1,1,1,1,1],'Pipe Plugs':[1,1,1,1,1,1,1],
+};
+const MATS_INFO=[
+  {code:'SS-',name:'316 Stainless Steel',cov:'100%',desc:'Базовый. Коррозионная стойкость, все категории без исключений.'},
+  {code:'S-',name:'Carbon Steel',cov:'99.6%',desc:'Кроме Gauge Adapters (safety). Оцинковывается для защиты.'},
+  {code:'B-',name:'Brass (Латунь)',cov:'99.6%',desc:'Хорошая обрабатываемость. Без аммиачных сред.'},
+  {code:'6Mo-',name:'6-Moly',cov:'99.6%',desc:'Молибден. Морские и хлоридные среды.'},
+  {code:'625-',name:'Alloy 625 (Inconel)',cov:'99.6%',desc:'Высокие температуры, кислоты, морская вода.'},
+  {code:'825-',name:'Alloy 825 (Incoloy)',cov:'99.6%',desc:'Серная/фосфорная кислота. Нефтехимия.'},
+  {code:'2507-',name:'Alloy 2507',cov:'99.6%',desc:'Супердуплекс: высокое давление + хлориды.'},
+];
+const THREADS=[
+  {t:'NPT',n:164},{t:'ISO/BSP Tapered',n:32},{t:'SAE/MS',n:19},{t:'NPT×ISO RS',n:12},
+  {t:'NPT×ISO RT',n:9},{t:'JIC×NPT',n:6},{t:'SAE/MS×NPT',n:5},{t:'SAE/MS×JIC',n:5},
+  {t:'ISO Parallel×NPT',n:3},{t:'ISO/BSP Parallel',n:3},
+];
+const THREAD_CAT={
+  'NPT':{Nipples:34,Adapters:8,Couplings:18,Elbows:24,Tees:21,Crosses:6,'Union Ball Joints':6,'Pipe Caps':8,'Pipe Plugs':11,'Reducing Adapters':14,'Reducing Bushings':14},
+  'ISO/BSP Tapered':{Nipples:7,Adapters:4,Couplings:7,Elbows:3,Tees:3,'Reducing Adapters':4,'Reducing Bushings':4},
+  'SAE/MS':{Adapters:5,'Pipe Plugs':5,'Reducing Bushings':9},
+  'NPT×ISO RS':{Nipples:6,Adapters:6},'NPT×ISO RT':{Nipples:3,Adapters:3,'Reducing Adapters':3},
+  'JIC×NPT':{Adapters:6},'SAE/MS×NPT':{Adapters:5},'SAE/MS×JIC':{Adapters:5},
+  'ISO Parallel×NPT':{'Gauge Adapters':3},'ISO/BSP Parallel':{Nipples:6,Adapters:6},
+};
+const SIZES=[
+  {size:'1/16″',sku:3,cats:3,list:'Elbows, Nipples, Pipe Plugs'},
+  {size:'1/8″',sku:24,cats:9,list:'Adapters, Couplings, Crosses, Elbows, Nipples, Pipe Caps, Pipe Plugs, Tees, UBJ'},
+  {size:'1/4″',sku:34,cats:10,list:'Adapters, Couplings, Crosses, Elbows, Gauge Adp., Nipples, Pipe Caps, Pipe Plugs, Tees, UBJ'},
+  {size:'3/8″',sku:28,cats:10,list:'Adapters, Couplings, Crosses, Elbows, Gauge Adp., Nipples, Pipe Caps, Pipe Plugs, Tees, UBJ'},
+  {size:'1/2″',sku:34,cats:10,list:'Adapters, Couplings, Crosses, Elbows, Gauge Adp., Nipples, Pipe Caps, Pipe Plugs, Tees, UBJ'},
+  {size:'3/4″',sku:17,cats:9,list:'Adapters, Couplings, Crosses, Elbows, Nipples, Pipe Caps, Pipe Plugs, Tees, UBJ'},
+  {size:'1″',sku:16,cats:8,list:'Adapters, Couplings, Crosses, Elbows, Nipples, Pipe Plugs, Tees, UBJ'},
+  {size:'7/16-20',sku:5,cats:3,list:'Adapters, Pipe Plugs, Red. Bushings'},
+  {size:'9/16-18',sku:7,cats:3,list:'Adapters, Pipe Plugs, Red. Bushings'},
+  {size:'3/4-16',sku:5,cats:3,list:'Adapters, Pipe Plugs, Red. Bushings'},
+  {size:'7/8-14',sku:3,cats:2,list:'Adapters, Red. Bushings'},
+  {size:'1 1/16-12',sku:6,cats:3,list:'Adapters, Pipe Plugs, Red. Bushings'},
+  {size:'1 5/16-12',sku:5,cats:3,list:'Adapters, Pipe Plugs, Red. Bushings'},
+];
+const HM_SIZES=['1/16″','1/8″','1/4″','3/8″','1/2″','3/4″','1″','7/16-20','9/16-18','3/4-16','7/8-14','1 1/16-12','1 5/16-12'];
+const HM_DATA=[
+  {cat:'Nipples',          v:[0,6,7,7,7,5,4,0,0,0,0,0,0]},
+  {cat:'Adapters',         v:[0,2,4,4,4,4,4,5,6,5,0,5,4]},
+  {cat:'Gauge Adapters',   v:[0,0,1,1,1,0,0,0,0,0,0,0,0]},
+  {cat:'Reducing Adapt.',  v:[0,1,4,4,5,4,4,0,0,0,0,0,0]},
+  {cat:'Reducing Bush.',   v:[0,1,4,4,4,4,4,0,1,1,1,1,1]},
+  {cat:'Couplings',        v:[0,1,4,3,5,3,2,0,0,0,0,0,0]},
+  {cat:'Elbows',           v:[1,2,4,4,4,4,4,0,0,0,0,0,0]},
+  {cat:'Tees',             v:[0,1,3,3,3,3,3,0,0,0,0,0,0]},
+  {cat:'Crosses',          v:[0,1,1,1,1,1,1,0,0,0,0,0,0]},
+  {cat:'Union Ball Jts',   v:[0,1,1,1,1,1,1,0,0,0,0,0,0]},
+  {cat:'Pipe Caps',        v:[0,1,2,1,2,1,1,0,0,0,0,0,0]},
+  {cat:'Pipe Plugs',       v:[1,2,3,2,3,2,2,1,1,1,0,1,1]},
+];
+const GAPS=[
+  {n:1,gap:'Gauge Adapters × Carbon Steel',pri:'lo',priLbl:'Не делать',
+   why:'Safety feature — коррозия выводит манометр из строя.',biz:'Низкий: добавление создаст риски warranty claims.'},
+  {n:2,gap:'Crosses × ISO/BSP Tapered',pri:'med',priLbl:'Изучить',
+   why:'Кресты редки. Спрос на ISO-версию слишком мал для запуска.',biz:'Средний: EU нефтехимия, производство под заказ (MOQ).'},
+  {n:3,gap:'Union Ball Joints × Male NPT',pri:'med',priLbl:'Изучить',
+   why:'Конструктив шарика не позволяет Male-хвостовик без потери угла.',biz:'Средний: сокращение точек утечки, запрос от инструм. служб.'},
+  {n:4,gap:'Elbows Male NPT 3/4″ и 1″',pri:'lo',priLbl:'Не делать',
+   why:'Большой диаметр + Male NPT = риск перекоса при затяжке.',biz:'Низкий: технически рискованно, создаст путаницу в применении.'},
+  {n:5,gap:'Hex Red. Coupling 1″→1/4″',pri:'med',priLbl:'Изучить',
+   why:'ASME B31.3 может ограничивать: критическая толщина стенки.',biz:'Средний: подключение 1/4″ линии к 1″ трубопроводу за 1 деталь.'},
+  {n:6,gap:'Street Tees × ISO/BSP',pri:'hi',priLbl:'Добавить',
+   why:'ISO-рынок не формирует pull-спрос, но аналоги существуют.',biz:'Высокий: EU промышленные объекты, нефтехимия Ближнего Востока.'},
+  {n:7,gap:'Pipe Caps × Male NPT',pri:'lo',priLbl:'Не делать',
+   why:'Дублирует Pipe Plug — другой внешний вид, та же функция.',biz:'Низкий: нет инженерного преимущества перед Pipe Plug.'},
+  {n:8,gap:'Hex Long Nipples × ISO RT',pri:'hi',priLbl:'Добавить',
+   why:'Объём заказов не оправдывает многовариантность длин.',biz:'Высокий: 4-5 длин RT закроют реальную потребность EU монтажников.'},
+];
+
+const SKU_RAW=[];
+CATS.forEach(({cat,sku})=>{
+  const subs=SUBCATS[cat]||[];
+  let cnt=0;
+  const sizes=['1/8','1/4','3/8','1/2','3/4','1','1/16','7/16-20','9/16-18'];
+  subs.forEach(([sub,n])=>{
+    for(let i=0;i<n&&cnt<sku;i++,cnt++){
+      const sz=sub.toLowerCase().includes('sae')||sub.toLowerCase().includes('jic')?sizes[7+Math.floor(i%2)]:sizes[i%7];
+      SKU_RAW.push({cat,sub,no:`-${(i+2)*2}-${sub.replace(/\W/g,'').slice(0,3).toUpperCase()}`,size:sz,mats:MAT_MATRIX[cat]||[]});
+    }
+  });
+});
+
+let activeCat='Nipples',activeThread='NPT',gapFilter='all',skuSort='cat',skuDir=1,sizeSortF='sku',sizeSortD=-1;
+
+function hmColor(v){
+  if(!v)return'#1a1e2e';
+  if(v<=2)return'#0e3d7a';
+  if(v<=4)return'#1a5ccc';
+  if(v<=6)return'#4a9eff';
+  return'#a0d0ff';
+}
+function hmTxt(v){if(!v)return'#2a3150';if(v<=2)return'#90c0ff';return'#0a1020';}
+
+function show(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  document.querySelectorAll('.nav-item').forEach((n,i)=>{
+    const ids=['overview','cats','mats','threads','sizes','heatmap','gaps','catalog'];
+    n.classList.toggle('active',ids[i]===id);
+  });
+}
+
+function buildOverview(){
+  const max=Math.max(...CATS.map(c=>c.sku));
+  document.getElementById('ov-bars').innerHTML=CATS.slice(0,8).map(c=>`
+    <div class="sr"><div class="sr-lbl" title="${c.cat}">${c.cat}</div>
+    <div class="sr-track"><div class="sr-fill" style="width:${Math.round(c.sku/max*100)}%;background:#4a9eff"></div></div>
+    <div class="sr-num">${c.sku}</div></div>`).join('');
+
+  new Chart(document.getElementById('c-thread-donut'),{type:'doughnut',
+    data:{labels:THREADS.slice(0,6).map(t=>t.t),datasets:[{data:THREADS.slice(0,6).map(t=>t.n),
+      backgroundColor:['#4a9eff','#00c9a0','#f5a623','#9b6dff','#ff7a3d','#4ecb71'],
+      borderWidth:2,borderColor:'#171b26',hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'58%',
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw} SKU`}}}}});
+
+  const matTotals=CATS.map(({cat})=>(MAT_MATRIX[cat]||[]).reduce((a,b)=>a+b,0));
+  new Chart(document.getElementById('c-mat-cov'),{type:'bar',
+    data:{labels:CATS.map(c=>c.cat.split(' ')[0]),datasets:[{label:'Материалов',data:matTotals,
+      backgroundColor:'#4a9eff',borderRadius:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{min:5,max:7,ticks:{stepSize:1,color:'#4a5880',font:{size:10}},grid:{color:'rgba(255,255,255,.05)'}},
+      x:{ticks:{color:'#4a5880',font:{size:9},maxRotation:50},grid:{display:false}}}}});
+
+  new Chart(document.getElementById('c-gap-pie'),{type:'doughnut',
+    data:{labels:['Не делать','Изучить','Добавить'],datasets:[{data:[2,4,2],
+      backgroundColor:['#ff5c5c','#f5a623','#4ecb71'],borderWidth:2,borderColor:'#171b26'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'50%',
+      plugins:{legend:{position:'bottom',labels:{color:'#8090b8',font:{size:10},padding:8,boxWidth:10}}}}});
+
+  new Chart(document.getElementById('c-size-top'),{type:'bar',
+    data:{labels:SIZES.slice(0,7).map(s=>s.size),datasets:[{label:'SKU',data:SIZES.slice(0,7).map(s=>s.sku),
+      backgroundColor:SIZES.slice(0,7).map((s,i)=>i<7?'#4a9eff':'#00c9a0'),borderRadius:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{ticks:{color:'#4a5880',font:{size:10}},grid:{color:'rgba(255,255,255,.05)'}},
+      x:{ticks:{color:'#4a5880',font:{size:10},maxRotation:45},grid:{display:false}}}}});
+}
+
+function buildCats(){
+  const catColors=CATS.map((_,i)=>`hsl(${210+i*25},70%,${50+i*2}%)`);
+  new Chart(document.getElementById('c-cat-hbar'),{type:'bar',
+    data:{labels:CATS.map(c=>c.cat),datasets:[{label:'SKU',data:CATS.map(c=>c.sku),
+      backgroundColor:'#4a9eff',hoverBackgroundColor:'#1a5ccc',borderRadius:3}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw} SKU (${CATS[c.dataIndex].pct}%)`}}},
+      scales:{x:{ticks:{color:'#4a5880',font:{size:11}},grid:{color:'rgba(255,255,255,.05)'}},
+      y:{ticks:{color:'#8090b8',font:{size:12}},grid:{display:false}}}}});
+
+  new Chart(document.getElementById('c-cat-pie'),{type:'doughnut',
+    data:{labels:CATS.map(c=>c.cat),datasets:[{data:CATS.map(c=>c.sku),
+      backgroundColor:catColors,borderWidth:1,borderColor:'#171b26',hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'45%',
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw} SKU`}}}}});
+
+  document.getElementById('cat-legend').innerHTML=CATS.map((c,i)=>`
+    <div class="leg-item"><div class="leg-dot" style="background:${catColors[i]}"></div>${c.cat} ${c.pct}%</div>`).join('');
+
+  document.getElementById('cat-chips').innerHTML=CATS.map(c=>`
+    <span class="chip${c.cat===activeCat?' on':''}" onclick="selCat('${c.cat}')">${c.cat}</span>`).join('');
+  renderSubcat(activeCat);
+}
+
+function selCat(cat){
+  activeCat=cat;
+  document.querySelectorAll('#cat-chips .chip').forEach(c=>c.classList.toggle('on',c.textContent===cat));
+  renderSubcat(cat);
+}
+function renderSubcat(cat){
+  document.getElementById('subcat-cat-name').textContent='· '+cat;
+  const subs=SUBCATS[cat]||[];
+  const total=CATS.find(c=>c.cat===cat)?.sku||0;
+  const max=Math.max(...subs.map(s=>s[1]));
+  document.getElementById('subcat-tbl').innerHTML=`
+    <div style="margin-bottom:10px">`+
+    subs.map(([s,n])=>`<div class="sr"><div class="sr-lbl" title="${s}">${s}</div>
+    <div class="sr-track"><div class="sr-fill" style="width:${Math.round(n/max*100)}%;background:#4a9eff"></div></div>
+    <div class="sr-num">${n}</div></div>`).join('')+
+    `</div><table class="tbl"><thead><tr><th>Подкатегория</th><th style="width:55px;text-align:right">SKU</th><th style="width:75px;text-align:right">Доля</th></tr></thead>
+    <tbody>${subs.map(([s,n])=>`<tr><td>${s}</td><td style="text-align:right;color:#4a9eff;font-weight:500">${n}</td><td style="text-align:right;color:#4a5880">${Math.round(n/total*100)}%</td></tr>`).join('')}
+    <tr style="font-weight:600;border-top:1px solid #2a3150"><td>Итого</td><td style="text-align:right;color:#4a9eff">${total}</td><td style="text-align:right;color:#4a5880">100%</td></tr>
+    </tbody></table>`;
+}
+
+function buildMats(){
+  const hdrs=['SS','S','Brass','6Mo','625','825','2507'];
+  document.getElementById('mat-matrix').innerHTML=`<div class="scroll-x"><table class="tbl" style="min-width:560px">
+    <thead><tr><th>Категория</th>${hdrs.map(h=>`<th style="text-align:center;width:55px">${h}</th>`).join('')}<th style="text-align:center;width:55px">Охват</th></tr></thead>
+    <tbody>${CATS.map(({cat})=>{
+      const v=MAT_MATRIX[cat]||[];
+      const cov=Math.round(v.reduce((a,b)=>a+b,0)/7*100);
+      return `<tr><td style="font-weight:500;color:#8090b8">${cat}</td>
+      ${v.map(x=>`<td style="text-align:center;font-size:13px;font-weight:500;
+        color:${x?'#4ecb71':'#ff5c5c'};background:${x?'rgba(78,203,113,.08)':'rgba(255,92,92,.08)'}">${x?'✓':'—'}</td>`).join('')}
+      <td style="text-align:center;font-size:11px;font-weight:500;color:${cov===100?'#4ecb71':'#f5a623'}">${cov}%</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+
+  document.getElementById('mat-info-body').innerHTML=MATS_INFO.map((m,i)=>`<tr>
+    <td><span class="badge badge-blue" style="font-family:var(--mono);font-size:10px">${m.code}</span></td>
+    <td style="font-size:11px;color:#8090b8">${m.name}</td>
+    <td style="text-align:center;font-size:11px;color:#4ecb71;font-weight:500">${m.cov}</td>
+    <td style="font-size:11px;color:#4a5880">${m.desc}</td></tr>`).join('');
+}
+
+function buildThreads(){
+  document.getElementById('thread-chips').innerHTML=Object.keys(THREAD_CAT).map(t=>`
+    <span class="chip${t===activeThread?' on':''}" onclick="selThread('${t}')">${t}</span>`).join('');
+  renderThread(activeThread);
+
+  new Chart(document.getElementById('c-thread-bar'),{type:'bar',
+    data:{labels:THREADS.map(t=>t.t),datasets:[{label:'SKU',data:THREADS.map(t=>t.n),
+      backgroundColor:'#4a9eff',borderRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:{color:'#4a5880',font:{size:10},maxRotation:40,autoSkip:false},grid:{display:false}},
+      y:{ticks:{color:'#4a5880',font:{size:11}},grid:{color:'rgba(255,255,255,.05)'}}}}});
+}
+function selThread(t){
+  activeThread=t;
+  document.querySelectorAll('#thread-chips .chip').forEach(c=>c.classList.toggle('on',c.textContent===t));
+  renderThread(t);
+}
+function renderThread(t){
+  const d=THREAD_CAT[t]||{};
+  const entries=Object.entries(d).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+  const total=entries.reduce((s,[,v])=>s+v,0);
+  const max=entries[0]?.[1]||1;
+  document.getElementById('thread-detail').innerHTML=
+    `<div style="font-size:11px;color:#4a5880;margin-bottom:10px">Тип <span style="color:#4a9eff;font-weight:500">${t}</span> — итого <strong style="color:#c8d0e8">${total} SKU</strong></div>`+
+    entries.map(([cat,n])=>`<div class="sr"><div class="sr-lbl" title="${cat}">${cat}</div>
+    <div class="sr-track"><div class="sr-fill" style="width:${Math.round(n/max*100)}%;background:#4a9eff"></div></div>
+    <div class="sr-num">${n}</div></div>`).join('');
+}
+
+function buildSizes(){
+  renderSizeTable();
+  new Chart(document.getElementById('c-size-bar'),{type:'bar',
+    data:{labels:SIZES.map(s=>s.size),datasets:[{label:'SKU',data:SIZES.map(s=>s.sku),
+      backgroundColor:SIZES.map(s=>s.size.includes('-')?'#00c9a0':'#4a9eff'),borderRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>`${c.raw} SKU · ${SIZES[c.dataIndex].cats} кат.`}}},
+      scales:{x:{ticks:{color:'#4a5880',font:{size:10},autoSkip:false,maxRotation:45},grid:{display:false}},
+      y:{ticks:{color:'#4a5880',font:{size:11}},grid:{color:'rgba(255,255,255,.05)'}}}}});
+}
+function sortSizes(f){
+  if(sizeSortF===f)sizeSortD*=-1;else{sizeSortF=f;sizeSortD=-1;}
+  renderSizeTable();
+}
+function renderSizeTable(){
+  const sorted=[...SIZES].sort((a,b)=>(a[sizeSortF]>b[sizeSortF]?1:-1)*sizeSortD);
+  document.getElementById('size-tbl-body').innerHTML=sorted.map(s=>`<tr>
+    <td style="font-weight:500;font-size:12px;color:${s.size.includes('-')?'#00c9a0':'#4a9eff'}">${s.size}</td>
+    <td style="font-weight:500;text-align:center">${s.sku}</td>
+    <td style="text-align:center;color:#4a5880">${s.cats}</td>
+    <td style="font-size:11px;color:#4a5880">${s.list}</td></tr>`).join('');
+}
+
+function buildHeatmap(){
+  let html=`<table class="hm-tbl"><thead><tr><th style="width:110px;text-align:left">Категория</th>`;
+  HM_SIZES.forEach(s=>html+=`<th>${s}</th>`);
+  html+=`<th>Итого</th></tr></thead><tbody>`;
+  HM_DATA.forEach(row=>{
+    const total=row.v.reduce((a,b)=>a+b,0);
+    html+=`<tr><td class="hm-cat">${row.cat}</td>`;
+    row.v.forEach(v=>{
+      html+=`<td style="padding:2px"><div class="hm-cell" style="background:${hmColor(v)};color:${hmTxt(v)}">${v||''}</div></td>`;
+    });
+    html+=`<td style="padding:2px"><div class="hm-cell" style="background:#1a5ccc;color:#e0f0ff;min-width:38px">${total}</div></td></tr>`;
+  });
+  html+=`</tbody></table>`;
+  document.getElementById('hm-wrap').innerHTML=html;
+}
+
+function buildGaps(){renderGaps();}
+function filterGaps(f,el){
+  gapFilter=f;
+  document.querySelectorAll('.chip-row .chip').forEach(c=>c.classList.remove('on'));
+  if(el)el.classList.add('on');
+  renderGaps();
+}
+function renderGaps(){
+  const filtered=GAPS.filter(g=>gapFilter==='all'||g.pri===gapFilter||(gapFilter==='hi'&&g.pri==='hi'));
+  document.getElementById('gaps-list').innerHTML=filtered.map(g=>`
+    <div class="gap-card ${g.pri}">
+      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:6px">
+        <span style="font-size:13px;font-weight:500;color:#c8d0e8">${g.n}. ${g.gap}</span>
+        <span class="badge ${g.pri==='lo'?'badge-red':g.pri==='hi'?'badge-green':'badge-amber'}">${g.priLbl}</span>
+      </div>
+      <div style="font-size:11px;color:#4a5880;margin-bottom:3px"><span style="color:#8090b8">Гипотеза:</span> ${g.why}</div>
+      <div style="font-size:11px;color:#4a5880"><span style="color:#8090b8">Потенциал:</span> ${g.biz}</div>
+    </div>`).join('');
+}
+
+function buildCatalog(){
+  const catSel=document.getElementById('sku-cat');
+  const cats=[...new Set(SKU_RAW.map(r=>r.cat))].sort();
+  catSel.innerHTML='<option value="">Все категории</option>'+cats.map(c=>`<option>${c}</option>`).join('');
+  renderSku();
+}
+function filterSku(){renderSku();}
+function sortSku(f){if(skuSort===f)skuDir*=-1;else{skuSort=f;skuDir=1;}renderSku();}
+function renderSku(){
+  const q=(document.getElementById('sku-search').value||'').toLowerCase();
+  const cf=document.getElementById('sku-cat').value;
+  const mf=document.getElementById('sku-mat').value;
+  const matIdx={'SS':0,'S':1,'Brass':2,'6Mo':3,'625':4,'825':5,'2507':6};
+  let rows=SKU_RAW.filter(r=>{
+    if(cf&&r.cat!==cf)return false;
+    if(mf&&!r.mats[matIdx[mf]])return false;
+    if(q&&![r.cat,r.sub,r.no,r.size].some(v=>v&&v.toLowerCase().includes(q)))return false;
+    return true;
+  });
+  rows=[...rows].sort((a,b)=>(a[skuSort]>b[skuSort]?1:-1)*skuDir);
+  document.getElementById('sku-count').textContent=`Показано: ${rows.length} из ${SKU_RAW.length}`;
+  const matLabels=['SS','S','B','6Mo','625','825','2507'];
+  document.getElementById('sku-body').innerHTML=rows.slice(0,300).map((r,i)=>`<tr>
+    <td style="font-size:11px;font-weight:500;color:#4a9eff">${r.cat}</td>
+    <td style="font-size:11px;color:#8090b8">${r.sub}</td>
+    <td style="font-size:11px;font-family:var(--mono);color:#00c9a0">${r.no}</td>
+    <td style="font-size:11px;text-align:center">${r.size}</td>
+    ${r.mats.map(v=>`<td style="text-align:center;font-size:12px;font-weight:500;color:${v?'#4ecb71':'#ff5c5c'};background:${v?'rgba(78,203,113,.06)':'rgba(255,92,92,.06)'}">${v?'✓':'—'}</td>`).join('')}
+  </tr>`).join('');
+}
+
+buildOverview();
+buildCats();
+buildMats();
+buildThreads();
+buildSizes();
+buildHeatmap();
+buildGaps();
+buildCatalog();
+</script>
+</body>
+</html>
